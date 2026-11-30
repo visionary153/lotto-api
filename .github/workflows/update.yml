@@ -1,16 +1,9 @@
 name: Update lotto results
 
 on:
-  schedule:
-    # 토요일 20:35(KST) 추첨 → 앱(lotto-rich)이 추첨 직후 결과를 보여줄 수 있게
-    # 20:40~21:00은 5분마다, 이후 21:50까지 10분마다 확인
-    # (cron은 UTC, 수~수십 분 지연·누락될 수 있음)
-    # 집계 전 실행은 동행복권 요청 1건, 집계 후에는 판매점 포함 2~3건
-    - cron: '40-55/5 11 * * 6' # 토 20:40, 20:45, 20:50, 20:55 KST
-    - cron: '0-50/10 12 * * 6' # 토 21:00 ~ 21:50 KST
-    - cron: '15,45 13 * * 6' # 토 22:15, 22:45 KST
-    - cron: '0 0 * * 0' # 일 09:00 KST — 1등 판매점 반영 확인
-    - cron: '0 0 * * 1' # 월 09:00 KST — 예비
+  # 예약 실행(schedule)은 쓰지 않는다 — 토요일 저녁에 매주 3~7시간 늦게 돌았다(2026-10~11).
+  # 대신 정시에 도는 AWS Lambda(lotto-api-aws, 토 20:40~22:45·일·월 09:00)가 새 데이터를 저장하면
+  # 이 워크플로를 workflow_dispatch로 호출한다. 호출이 실패하면 Lambda가 메일을 보낸다 → Actions에서 Run workflow.
   # 소개 페이지를 직접 수정해 push하면 수집 없이 배포만 한다
   push:
     branches: [main]
@@ -37,7 +30,6 @@ jobs:
       changed: ${{ steps.commit.outputs.changed }}
       sha: ${{ steps.commit.outputs.sha }}
       round: ${{ steps.commit.outputs.round }}
-      pages_stale: ${{ steps.pages.outputs.stale }}
     steps:
       - uses: actions/checkout@v7
 
@@ -68,24 +60,6 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "round=${latest}" >> "$GITHUB_OUTPUT"
 
-      # 지난 Pages 배포가 실패하면(deploy-pages "No artifacts named github-pages", 2026-11-14·21) 데이터가 그대로인
-      # 다음 실행들은 배포를 건너뛰어 Pages가 옛 회차에 멈춘다. 공개된 파일이 저장소와 다르면 다시 배포한다.
-      # Pages 캐시(10분) 때문에 이미 배포된 직후에도 다르다고 볼 수 있지만, 한 번 더 배포될 뿐이라 괜찮다.
-      - name: Check Pages
-        id: pages
-        run: |
-          base=https://visionary153.github.io/lotto-api
-          round=$(node -p "require('./results/latest.json').round")
-          stale=false
-          for f in results/latest.json "stores/${round}.json"; do
-            [ -f "$f" ] || continue
-            if ! curl -fsS "$base/$f?v=$(date +%s)" | cmp -s - "$f"; then
-              echo "Pages의 $f가 저장소와 달라 다시 배포한다"
-              stale=true
-            fi
-          done
-          echo "stale=$stale" >> "$GITHUB_OUTPUT"
-
   notify-web:
     needs: update
     if: needs.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
@@ -102,7 +76,7 @@ jobs:
 
   deploy:
     needs: update
-    if: needs.update.outputs.changed == 'true' || needs.update.outputs.pages_stale == 'true' || github.event_name != 'schedule'
+    # 예약 실행이 없어 모든 실행(Lambda 호출·수동·push)이 배포한다 — Pages 배포가 실패했어도 다음 실행에서 다시 올라간다
     runs-on: ubuntu-latest
     environment:
       name: github-pages
