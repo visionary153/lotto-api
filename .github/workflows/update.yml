@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -115,7 +115,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .
+      # 업로드 직후 deploy-pages가 artifact를 못 찾고 실패하는 일이 있다("No artifacts named github-pages",
+      # 2026-11-11·14·21·28 — 업로드는 성공, 1초 뒤 조회에서 실패). 잠시 기다렸다 한 번 더 배포한다.
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait before retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       # 데이터가 갱신돼 문서 첫 페이지(최신 회차 영역)가 바뀐 경우만 네이버·Bing에 알린다
