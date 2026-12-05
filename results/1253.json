@@ -38,9 +38,9 @@
     }
   ],
   "firstPrizeMethods": {
-    "auto": 0,
-    "manual": 0,
-    "semiAuto": 0
+    "auto": 9,
+    "manual": 6,
+    "semiAuto": 1
   },
   "totalSales": 57565753170
 }
