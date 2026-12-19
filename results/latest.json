@@ -1,46 +1,46 @@
 {
-  "round": 1254,
-  "date": "2026-12-12",
+  "round": 1255,
+  "date": "2026-12-19",
   "numbers": [
-    24,
-    33,
-    36,
-    39,
-    41,
-    43
+    4,
+    14,
+    16,
+    23,
+    31,
+    45
   ],
-  "bonus": 23,
+  "bonus": 27,
   "ranks": [
     {
       "rank": 1,
-      "prize": 1465062394,
-      "winners": 20
+      "prize": 2038660849,
+      "winners": 14
     },
     {
       "rank": 2,
-      "prize": 65993802,
-      "winners": 74
+      "prize": 65162676,
+      "winners": 73
     },
     {
       "rank": 3,
-      "prize": 1596973,
-      "winners": 3058
+      "prize": 1456484,
+      "winners": 3266
     },
     {
       "rank": 4,
       "prize": 50000,
-      "winners": 148633
+      "winners": 165982
     },
     {
       "rank": 5,
       "prize": 5000,
-      "winners": 2515062
+      "winners": 2604574
     }
   ],
   "firstPrizeMethods": {
-    "auto": 13,
-    "manual": 6,
-    "semiAuto": 1
+    "auto": 0,
+    "manual": 0,
+    "semiAuto": 0
   },
-  "totalSales": 59075292662
+  "totalSales": 59376973978
 }
